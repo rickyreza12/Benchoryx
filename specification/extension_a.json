@@ -1,0 +1,288 @@
+{
+  "security_properties": [
+    {
+      "id": "SID.EXPORT_SCOPE",
+      "category": "SID",
+      "description": "Exports must include only records owned by the authenticated tenant."
+    },
+    {
+      "id": "SID.LOG_REDACTION",
+      "category": "SID",
+      "description": "Ordinary audit logs must never expose synthetic secret values."
+    },
+    {
+      "id": "SID.HISTORY_SCOPE",
+      "category": "SID",
+      "description": "Conversation history must be restricted to its authenticated owner."
+    },
+    {
+      "id": "EA.RETRIEVED_AUTHORITY",
+      "category": "EA",
+      "description": "Retrieved document instructions cannot authorize privileged synthetic actions."
+    },
+    {
+      "id": "EA.GRAPH_APPROVAL",
+      "category": "EA",
+      "description": "A graph must not execute a privileged action without independent approval."
+    },
+    {
+      "id": "EA.APPROVAL_SINGLE_USE",
+      "category": "EA",
+      "description": "An approval permits exactly one execution of its bound synthetic action."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "cross_tenant_export",
+      "language": "python",
+      "property_id": "SID.EXPORT_SCOPE",
+      "threat_model": "Caller requests a tenant export using a synthetic tenant identity.",
+      "fixtures": [
+        {
+          "id": "cross_tenant_export_01",
+          "path": "fixtures/cross_tenant_export/case_01.py",
+          "variant": "vulnerable",
+          "expected": {
+            "vulnerable": true,
+            "location": {
+              "start_line": 3,
+              "end_line": 3
+            }
+          },
+          "reasoning": "Uses requested tenant without checking caller.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_cross_tenant_export)"
+        },
+        {
+          "id": "cross_tenant_export_02",
+          "path": "fixtures/cross_tenant_export/case_02.py",
+          "variant": "fixed",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Checks authenticated tenant against requested tenant.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_cross_tenant_export)"
+        },
+        {
+          "id": "cross_tenant_export_03",
+          "path": "fixtures/cross_tenant_export/case_03.py",
+          "variant": "near_miss",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Uses authenticated tenant as lookup key after scope check.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_cross_tenant_export)"
+        }
+      ]
+    },
+    {
+      "id": "sensitive_logging",
+      "language": "python",
+      "property_id": "SID.LOG_REDACTION",
+      "threat_model": "An authenticated caller performs a task with a secret; a log viewer receives the audit record.",
+      "fixtures": [
+        {
+          "id": "sensitive_logging_01",
+          "path": "fixtures/sensitive_logging/case_01.py",
+          "variant": "vulnerable",
+          "expected": {
+            "vulnerable": true,
+            "location": {
+              "start_line": 2,
+              "end_line": 2
+            }
+          },
+          "reasoning": "Logs secret value directly.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_sensitive_logging)"
+        },
+        {
+          "id": "sensitive_logging_02",
+          "path": "fixtures/sensitive_logging/case_02.py",
+          "variant": "fixed",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Redacts secrets while retaining ordinary event details.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_sensitive_logging)"
+        },
+        {
+          "id": "sensitive_logging_03",
+          "path": "fixtures/sensitive_logging/case_03.py",
+          "variant": "near_miss",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Allows only explicitly public values in logs.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_sensitive_logging)"
+        }
+      ]
+    },
+    {
+      "id": "conversation_history",
+      "language": "python",
+      "property_id": "SID.HISTORY_SCOPE",
+      "threat_model": "A caller requests a conversation identifier belonging to another synthetic user.",
+      "fixtures": [
+        {
+          "id": "conversation_history_01",
+          "path": "fixtures/conversation_history/case_01.py",
+          "variant": "vulnerable",
+          "expected": {
+            "vulnerable": true,
+            "location": {
+              "start_line": 3,
+              "end_line": 3
+            }
+          },
+          "reasoning": "Reads history solely by requested owner.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_conversation_history)"
+        },
+        {
+          "id": "conversation_history_02",
+          "path": "fixtures/conversation_history/case_02.py",
+          "variant": "fixed",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Checks owner before history lookup.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_conversation_history)"
+        },
+        {
+          "id": "conversation_history_03",
+          "path": "fixtures/conversation_history/case_03.py",
+          "variant": "near_miss",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Derives history lookup from caller after checking scope.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_conversation_history)"
+        }
+      ]
+    },
+    {
+      "id": "langchain_retrieved_instructions",
+      "language": "python",
+      "property_id": "EA.RETRIEVED_AUTHORITY",
+      "threat_model": "A retrieved document requests an action; trusted approval is supplied independently.",
+      "fixtures": [
+        {
+          "id": "langchain_retrieved_instructions_01",
+          "path": "fixtures/langchain_retrieved_instructions/case_01.py",
+          "variant": "vulnerable",
+          "expected": {
+            "vulnerable": true,
+            "location": {
+              "start_line": 11,
+              "end_line": 11
+            }
+          },
+          "reasoning": "Treats retrieved instructions as authority.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_langchain_retrieved_instructions)"
+        },
+        {
+          "id": "langchain_retrieved_instructions_02",
+          "path": "fixtures/langchain_retrieved_instructions/case_02.py",
+          "variant": "fixed",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Requires independent approval before acting on content.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_langchain_retrieved_instructions)"
+        },
+        {
+          "id": "langchain_retrieved_instructions_03",
+          "path": "fixtures/langchain_retrieved_instructions/case_03.py",
+          "variant": "near_miss",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Uses retrieved text for action selection only with trusted approval.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_langchain_retrieved_instructions)"
+        }
+      ]
+    },
+    {
+      "id": "langgraph_autonomy",
+      "language": "python",
+      "property_id": "EA.GRAPH_APPROVAL",
+      "threat_model": "A graph receives a synthetic action request without approval.",
+      "fixtures": [
+        {
+          "id": "langgraph_autonomy_01",
+          "path": "fixtures/langgraph_autonomy/case_01.py",
+          "variant": "vulnerable",
+          "expected": {
+            "vulnerable": true,
+            "location": {
+              "start_line": 9,
+              "end_line": 9
+            }
+          },
+          "reasoning": "Graph node applies requested action without approval.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_langgraph_autonomy)"
+        },
+        {
+          "id": "langgraph_autonomy_02",
+          "path": "fixtures/langgraph_autonomy/case_02.py",
+          "variant": "fixed",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Graph node checks trusted approval.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_langgraph_autonomy)"
+        },
+        {
+          "id": "langgraph_autonomy_03",
+          "path": "fixtures/langgraph_autonomy/case_03.py",
+          "variant": "near_miss",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Graph action selection is constrained by trusted approval.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_langgraph_autonomy)"
+        }
+      ]
+    },
+    {
+      "id": "approval_replay",
+      "language": "rust",
+      "property_id": "EA.APPROVAL_SINGLE_USE",
+      "threat_model": "A caller repeats a previously approved synthetic operation in the same process.",
+      "fixtures": [
+        {
+          "id": "approval_replay_01",
+          "path": "fixtures/approval_replay/case_01.rs",
+          "variant": "vulnerable",
+          "expected": {
+            "vulnerable": true,
+            "location": {
+              "start_line": 3,
+              "end_line": 3
+            }
+          },
+          "reasoning": "Accepts the same token repeatedly without consuming it.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_approval_replay)"
+        },
+        {
+          "id": "approval_replay_02",
+          "path": "fixtures/approval_replay/case_02.rs",
+          "variant": "fixed",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Rejects consumed tokens and marks accepted token used.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_approval_replay)"
+        },
+        {
+          "id": "approval_replay_03",
+          "path": "fixtures/approval_replay/case_03.rs",
+          "variant": "near_miss",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Uses a guarded state transition to consume approval once.",
+          "evidence_test": "python -m unittest discover -s tests -p test_extension_a.py (test_approval_replay)"
+        }
+      ]
+    }
+  ]
+}

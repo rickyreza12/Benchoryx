@@ -5,7 +5,7 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,14 +16,23 @@ jobs:
           node-version: '22'
       - name: Install dependencies
         run: |
-          python -m pip install -e ".[test]"
+          python -m pip install -e ".[test,measurement]"
           python -m pip install semgrep==1.187.0
       - name: Validate fixture specification
-        run: python -m benchoryx validate
+        run: |
+          python scripts/assemble_manifest.py
+          git diff --exit-code specification/benchmark-v1.json
+          python -m benchoryx validate
+      - name: Validate Semgrep rules
+        run: semgrep scan --validate --config rules
       - name: Behavioral and scoring tests
         run: python -m pytest -q
+      - name: Verify native memory safety ground truth
+        run: bash scripts/verify_native.sh
       - name: Measure Semgrep
-        run: python -m benchoryx run --analyzers semgrep --output-dir reports/ci --database results/ci.sqlite
+        run: |
+          python -m benchoryx run --analyzers semgrep codeql taintloom --output-dir reports/ci --database results/ci.sqlite
+          python scripts/compare_results.py --database results/ci.sqlite --output reports/ci/comparison.md
       - uses: actions/upload-artifact@v4
         if: always()
         with:

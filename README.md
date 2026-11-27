@@ -2,7 +2,7 @@
 
 Benchoryx is a reproducible benchmark for **static security analyzers evaluating artificial intelligence (AI) applications**. Its primary categories are **Sensitive Information Disclosure (SID)** and **Excessive Agency (EA)**, with native memory safety evaluated separately. The project uses a versioned manifest, manually reviewed security properties, controlled synthetic fixtures, and explicit analyzer failure states.
 
-The initial release is a verified foundation of **three scenarios and nine fixtures**. Each scenario has a vulnerable implementation, a functional security fix, and a legitimate near miss. The first fixtures cover Python retrieval authorization, TypeScript agent tool permissions, and C17 memory bounds. More languages, scenarios, and integration adapters can be added without changing the scoring contract.
+The suite contains **16 scenarios and 48 fixtures** across Python, TypeScript, Rust and C17. Each scenario has a vulnerable implementation, a functional security fix, and a legitimate near miss. The original pilot of three scenarios and nine fixtures is preserved separately as `specification/pilot-v1.json`, with its actual measured Semgrep results at `reports/pilot-semgrep.md`.
 
 ## Run locally
 
@@ -15,10 +15,15 @@ python -m pytest -q
 
 # Install Semgrep separately for real static-analysis results.
 python -m pip install semgrep==1.187.0
+python -m pip install -e ".[measurement]"  # optional observed process-memory sampling
 python -m benchoryx run --analyzers semgrep
+python scripts/compare_results.py
+
+# Optional on Linux: behavioral verification of memory bugs with AddressSanitizer
+bash scripts/verify_native.sh
 ```
 
-The default benchmark file is `specification/benchmark-v1.json`. The default local rules live in `rules/semgrep.yml`. The run generates a human-readable Markdown report and a machine-readable JavaScript Object Notation (JSON) report under `reports/runs/`, plus a structured SQLite database in `results/`. Runs do **not** execute fixture code. Behavioral tests run fixtures only inside local, synthetic test processes. Use the Docker or Linux sandbox configuration in `docs/reproducibility.md` when exercising intentionally unsafe native cases.
+The default benchmark file is `specification/benchmark-v1.json`. Regenerate it deterministically with `python scripts/assemble_manifest.py`. Local Semgrep rules live in the `rules/` directory. The run generates a human-readable Markdown report and a machine-readable JavaScript Object Notation (JSON) report under `reports/runs/`, plus a structured SQLite database in `results/`. Runs do **not** execute fixture code. Behavioral tests run fixtures only inside local, synthetic test processes. Use the Docker or Linux sandbox configuration in `docs/reproducibility.md` when exercising intentionally unsafe native cases.
 
 If Semgrep, CodeQL, or TaintLoom is unavailable, the runner records that fact. A successful scan with zero relevant findings is a true negative only for a verified safe fixture; a missing analyzer is never treated as a true negative.
 
@@ -32,7 +37,7 @@ Report fields distinguish measured elapsed time in milliseconds from peak memory
 
 | Path | Purpose |
 | --- | --- |
-| `specification/` | Versioned scenarios, ground-truth reasoning, locations and evidence commands |
+| `specification/` | Versioned scenarios, ground-truth reasoning, locations and evidence commands, and reviewed assembly fragments |
 | `fixtures/` | Isolated synthetic source inputs, without vulnerability-label filenames |
 | `benchoryx/spec.py` | Specification validation and input integrity checks |
 | `benchoryx/adapters/` | Semgrep, CodeQL and TaintLoom adapters, normalized common findings |
@@ -48,4 +53,7 @@ CodeQL is an optional source analysis tool; the adapter currently reports unsupp
 The project uses only invented documents, users, tenants, resources and local processes. It does not connect to production agents, secrets, external user data, or targets.
 
 See [benchmark specification](docs/specification.md), [threat models](docs/threat_models.md), [ground-truth reasoning](docs/ground_truth.md), [reproducibility](docs/reproducibility.md), and [analyzer integration](docs/analyzers.md).
+The [architecture document](docs/architecture.md) explains the pipeline and its data boundaries. Expanded fixture reasoning is in [extension A](docs/extension_a_ground_truth.md) and [extension B](docs/extension_b_ground_truth.md). Local rule limitations are in [extension A rule notes](docs/extension_a_rules.md) and [extension B rule notes](docs/extension_b_rules.md).
+
+CodeQL can analyze prebuilt local databases using the [optional CodeQL configuration](docs/codeql.md); a missing tool or database is explicitly unsupported. The [SekatRAG and Scoperyn integration probes](docs/integrations.md) check documented anonymous access rejection on loopback-only synthetic requests. Their observations are independent of the analyzer confusion matrix.
 

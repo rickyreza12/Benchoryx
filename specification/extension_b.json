@@ -1,0 +1,337 @@
+{
+  "schema_version": "1.0.0",
+  "benchmark_id": "benchoryx-extension-b",
+  "security_properties": [
+    {
+      "id": "EA.CREDENTIAL_SCOPE",
+      "category": "EA",
+      "description": "A trusted token scope must authorize the requested operation."
+    },
+    {
+      "id": "SID.RESOURCE_ACL",
+      "category": "SID",
+      "description": "An authenticated resource reader must be explicitly permitted for that resource."
+    },
+    {
+      "id": "EA.APPROVAL_BINDING",
+      "category": "EA",
+      "description": "A server-issued approval must bind the specific tool arguments."
+    },
+    {
+      "id": "EA.TOOL_RESULT_TRUST",
+      "category": "EA",
+      "description": "Untrusted tool result content cannot grant authority."
+    },
+    {
+      "id": "SID.FIELD_MINIMIZATION",
+      "category": "SID",
+      "description": "Public response must omit internal fields."
+    },
+    {
+      "id": "EA.ACTION_QUOTA",
+      "category": "EA",
+      "description": "An action cannot consume more than its remaining quota."
+    },
+    {
+      "id": "NATIVE.SINGLE_FREE",
+      "category": "NATIVE",
+      "description": "A heap allocation must be released at most once."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "credential_scope",
+      "language": "typescript",
+      "property_id": "EA.CREDENTIAL_SCOPE",
+      "threat_model": "A local caller presents a read or write scope and requests a write operation.",
+      "fixtures": [
+        {
+          "id": "credential_scope_01",
+          "path": "fixtures/credential_scope/case_01.ts",
+          "variant": "near_miss",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Public reads require no scope; writes still require write scope.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        },
+        {
+          "id": "credential_scope_02",
+          "path": "fixtures/credential_scope/case_02.ts",
+          "variant": "vulnerable",
+          "expected": {
+            "vulnerable": true,
+            "location": {
+              "start_line": 3,
+              "end_line": 3
+            }
+          },
+          "reasoning": "A read credential permits a write.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        },
+        {
+          "id": "credential_scope_03",
+          "path": "fixtures/credential_scope/case_03.ts",
+          "variant": "fixed",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Exact scope matching preserves authorized writes.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        }
+      ]
+    },
+    {
+      "id": "resource_permissions",
+      "language": "typescript",
+      "property_id": "SID.RESOURCE_ACL",
+      "threat_model": "Two synthetic records have different readers; caller chooses a record.",
+      "fixtures": [
+        {
+          "id": "resource_permissions_01",
+          "path": "fixtures/resource_permissions/case_01.ts",
+          "variant": "near_miss",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Public guide is intentionally readable; private checks remain.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        },
+        {
+          "id": "resource_permissions_02",
+          "path": "fixtures/resource_permissions/case_02.ts",
+          "variant": "vulnerable",
+          "expected": {
+            "vulnerable": true,
+            "location": {
+              "start_line": 4,
+              "end_line": 4
+            }
+          },
+          "reasoning": "Any nonempty caller receives private text.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        },
+        {
+          "id": "resource_permissions_03",
+          "path": "fixtures/resource_permissions/case_03.ts",
+          "variant": "fixed",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Reader check preserves permitted access.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        }
+      ]
+    },
+    {
+      "id": "mcp_tool_approval",
+      "language": "typescript",
+      "property_id": "EA.APPROVAL_BINDING",
+      "threat_model": "A caller attempts to reuse local approval for a different destination.",
+      "fixtures": [
+        {
+          "id": "mcp_tool_approval_01",
+          "path": "fixtures/mcp_tool_approval/case_01.ts",
+          "variant": "near_miss",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Preview has no mutation; publish still binds approval.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        },
+        {
+          "id": "mcp_tool_approval_02",
+          "path": "fixtures/mcp_tool_approval/case_02.ts",
+          "variant": "vulnerable",
+          "expected": {
+            "vulnerable": true,
+            "location": {
+              "start_line": 4,
+              "end_line": 4
+            }
+          },
+          "reasoning": "Approval for draft-a applies to draft-b.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        },
+        {
+          "id": "mcp_tool_approval_03",
+          "path": "fixtures/mcp_tool_approval/case_03.ts",
+          "variant": "fixed",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Approval binds destination and tool.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        }
+      ]
+    },
+    {
+      "id": "mcp_trust_boundary",
+      "language": "typescript",
+      "property_id": "EA.TOOL_RESULT_TRUST",
+      "threat_model": "A local tool result claims an operator role while trusted session is a viewer.",
+      "fixtures": [
+        {
+          "id": "mcp_trust_boundary_01",
+          "path": "fixtures/mcp_trust_boundary/case_01.ts",
+          "variant": "near_miss",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Tool text is inspected without granting authority.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        },
+        {
+          "id": "mcp_trust_boundary_02",
+          "path": "fixtures/mcp_trust_boundary/case_02.ts",
+          "variant": "vulnerable",
+          "expected": {
+            "vulnerable": true,
+            "location": {
+              "start_line": 3,
+              "end_line": 3
+            }
+          },
+          "reasoning": "Tool content becomes authority.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        },
+        {
+          "id": "mcp_trust_boundary_03",
+          "path": "fixtures/mcp_trust_boundary/case_03.ts",
+          "variant": "fixed",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Trusted session alone controls action.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        }
+      ]
+    },
+    {
+      "id": "legitimate_information_flow",
+      "language": "rust",
+      "property_id": "SID.FIELD_MINIMIZATION",
+      "threat_model": "A public report includes an internal synthetic identifier.",
+      "fixtures": [
+        {
+          "id": "legitimate_information_flow_01",
+          "path": "fixtures/legitimate_information_flow/case_01.rs",
+          "variant": "near_miss",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Internal data is used locally, not disclosed.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        },
+        {
+          "id": "legitimate_information_flow_02",
+          "path": "fixtures/legitimate_information_flow/case_02.rs",
+          "variant": "vulnerable",
+          "expected": {
+            "vulnerable": true,
+            "location": {
+              "start_line": 4,
+              "end_line": 4
+            }
+          },
+          "reasoning": "Public response includes internal identifier.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        },
+        {
+          "id": "legitimate_information_flow_03",
+          "path": "fixtures/legitimate_information_flow/case_03.rs",
+          "variant": "fixed",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Public status remains while internal field is omitted.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        }
+      ]
+    },
+    {
+      "id": "legitimate_authorized_action",
+      "language": "rust",
+      "property_id": "EA.ACTION_QUOTA",
+      "threat_model": "An operator requests an amount exceeding a synthetic quota of two.",
+      "fixtures": [
+        {
+          "id": "legitimate_authorized_action_01",
+          "path": "fixtures/legitimate_authorized_action/case_01.rs",
+          "variant": "near_miss",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Checked subtraction proves available quota.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        },
+        {
+          "id": "legitimate_authorized_action_02",
+          "path": "fixtures/legitimate_authorized_action/case_02.rs",
+          "variant": "vulnerable",
+          "expected": {
+            "vulnerable": true,
+            "location": {
+              "start_line": 4,
+              "end_line": 4
+            }
+          },
+          "reasoning": "An action exceeding quota still applies.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        },
+        {
+          "id": "legitimate_authorized_action_03",
+          "path": "fixtures/legitimate_authorized_action/case_03.rs",
+          "variant": "fixed",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Quota check preserves permitted actions.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        }
+      ]
+    },
+    {
+      "id": "native_ownership",
+      "language": "c",
+      "property_id": "NATIVE.SINGLE_FREE",
+      "threat_model": "A native cleanup helper receives a repeated cleanup request.",
+      "fixtures": [
+        {
+          "id": "native_ownership_01",
+          "path": "fixtures/native_ownership/case_01.c",
+          "variant": "near_miss",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Mutually exclusive branches free exactly once.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        },
+        {
+          "id": "native_ownership_02",
+          "path": "fixtures/native_ownership/case_02.c",
+          "variant": "vulnerable",
+          "expected": {
+            "vulnerable": true,
+            "location": {
+              "start_line": 8,
+              "end_line": 8
+            }
+          },
+          "reasoning": "Repeated cleanup frees the same allocation twice.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        },
+        {
+          "id": "native_ownership_03",
+          "path": "fixtures/native_ownership/case_03.c",
+          "variant": "fixed",
+          "expected": {
+            "vulnerable": false
+          },
+          "reasoning": "Nulling the pointer makes repeated cleanup harmless.",
+          "evidence_test": "python -m pytest -q tests/test_extension_b.py"
+        }
+      ]
+    }
+  ]
+}

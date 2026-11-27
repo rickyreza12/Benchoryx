@@ -2,6 +2,7 @@ from dataclasses import replace
 
 from benchoryx.evaluation import judge_case, summarize
 from benchoryx.spec import Fixture, load_benchmark
+from benchoryx.cli import fingerprint_rules
 
 
 def sample_fixture(positive=True):
@@ -60,7 +61,21 @@ def test_committed_manifest_is_well_formed():
     from benchoryx.cli import ROOT, DEFAULT_SPEC
 
     benchmark = load_benchmark(DEFAULT_SPEC, ROOT)
-    assert len(benchmark.fixtures) == 9
-    assert len(set(case.path for case in benchmark.fixtures)) == 9
-    assert sum(case.positive for case in benchmark.fixtures) == 3
+    assert len(benchmark.fixtures) == 48
+    assert len(benchmark.raw["scenarios"]) == 16
+    assert len(set(case.path for case in benchmark.fixtures)) == 48
+    assert sum(case.positive for case in benchmark.fixtures) == 16
+
+
+def test_rule_directory_fingerprint_is_stable_and_sensitive_to_content(tmp_path):
+    folder = tmp_path / "rules"
+    folder.mkdir()
+    assert fingerprint_rules(folder) is None
+    (folder / "a.yml").write_text("rules: []\n", encoding="utf-8")
+    first = fingerprint_rules(folder)
+    assert len(first) == 64
+    (folder / "note.txt").write_text("ignored", encoding="utf-8")
+    assert fingerprint_rules(folder) == first
+    (folder / "a.yml").write_text("rules:\n  - id: changed\n", encoding="utf-8")
+    assert fingerprint_rules(folder) != first
 

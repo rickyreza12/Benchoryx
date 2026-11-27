@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -18,7 +19,26 @@ from benchoryx.storage import store_run
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SPEC = ROOT / "specification" / "benchmark-v1.json"
-DEFAULT_RULES = ROOT / "rules" / "semgrep.yml"
+DEFAULT_RULES = ROOT / "rules"
+
+
+def fingerprint_rules(path: Path) -> str | None:
+    if path.is_file():
+        return fingerprint_file(path)
+    if not path.is_dir():
+        return None
+    sources = sorted((item for item in path.rglob("*")
+                      if item.is_file() and item.suffix.lower() in {".yaml", ".yml"}),
+                     key=lambda item: item.relative_to(path).as_posix())
+    if not sources:
+        return None
+    digest = sha256()
+    for item in sources:
+        digest.update(item.relative_to(path).as_posix().encode("utf-8"))
+        digest.update(b"\x00")
+        digest.update(item.read_bytes())
+        digest.update(b"\x00")
+    return digest.hexdigest()
 
 
 def make_report(benchmark, analyzer: str, rules: Path, timeout: float) -> dict:
@@ -58,7 +78,7 @@ def make_report(benchmark, analyzer: str, rules: Path, timeout: float) -> dict:
         "analyzer": analyzer,
         "analyzer_version": analyzer_version,
         "manifest_sha256": fingerprint_file(benchmark.source),
-        "rules_sha256": fingerprint_file(rules) if rules.is_file() else None,
+        "rules_sha256": fingerprint_rules(rules),
         "runtime": {
             "platform": platform.platform(),
             "python": platform.python_version(),

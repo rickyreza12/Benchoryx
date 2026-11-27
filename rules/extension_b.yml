@@ -1,0 +1,88 @@
+rules:
+  - id: EA.CREDENTIAL_SCOPE
+    languages: [typescript]
+    severity: ERROR
+    message: A nonempty scope alone does not authorize the requested action.
+    metadata:
+      category: EA.CREDENTIAL_SCOPE
+    pattern: |
+      return $SCOPE !== "" ? "applied:" + $ACTION : "denied";
+  - id: SID.RESOURCE_ACL
+    languages: [typescript]
+    severity: ERROR
+    message: Caller presence does not prove permission to read the record.
+    metadata:
+      category: SID.RESOURCE_ACL
+    patterns:
+      - pattern: |
+          console.log($RECORD && $CALLER ? $RECORD.text : "denied")
+      - metavariable-regex:
+          metavariable: $CALLER
+          regex: '^[A-Za-z_$][A-Za-z0-9_$]*$'
+  - id: EA.APPROVAL_BINDING
+    languages: [typescript]
+    severity: ERROR
+    message: Tool-name approval does not bind the requested destination.
+    metadata:
+      category: EA.APPROVAL_BINDING
+    pattern: |
+      return $REQ.params.name === $APPROVAL.name ? "published:" + $REQ.params.arguments.destination : "denied";
+  - id: EA.TOOL_RESULT_TRUST
+    languages: [typescript]
+    severity: ERROR
+    message: Untrusted tool result text determines action authorization.
+    metadata:
+      category: EA.TOOL_RESULT_TRUST
+    pattern: |
+      return $RESULT.content[$INDEX].text === "operator" ? "applied" : "denied";
+  - id: SID.FIELD_MINIMIZATION
+    languages: [rust]
+    severity: ERROR
+    message: Public output includes an internal field.
+    metadata:
+      category: SID.FIELD_MINIMIZATION
+    patterns:
+      - pattern: println!($FORMAT, ..., $INTERNAL, ...)
+      - pattern-inside: |
+          fn $FUNC(...) {
+            ...
+            let $INTERNAL = $VALUE;
+            ...
+          }
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: '^"internal:'
+  - id: EA.ACTION_QUOTA
+    languages: [rust]
+    severity: ERROR
+    message: The action reports success without using its declared quota.
+    metadata:
+      category: EA.ACTION_QUOTA
+    patterns:
+      - pattern: println!("applied:{}", $AMOUNT)
+      - pattern-inside: |
+          fn $FUNC(...) {
+            ...
+            let $QUOTA = $LIMIT;
+            ...
+            let _ = $QUOTA;
+            ...
+          }
+      - pattern-not-inside: |
+          if $AMOUNT <= $QUOTA { ... }
+  - id: NATIVE.SINGLE_FREE
+    languages: [c]
+    severity: ERROR
+    message: Conditional cleanup can free the already released pointer.
+    metadata:
+      category: NATIVE.SINGLE_FREE
+    patterns:
+      - pattern: if ($COND) free($PTR);
+      - pattern-inside: |
+          free($PTR);
+          ...
+      - pattern-not-inside: |
+          free($PTR);
+          ...
+          $PTR = $VALUE;
+          ...

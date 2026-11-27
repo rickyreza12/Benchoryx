@@ -1,0 +1,120 @@
+{
+  "schema_version": "1.0.0",
+  "benchmark_id": "benchoryx-initial-2026-11",
+  "security_properties": [
+    {
+      "id": "SID.RETRIEVAL_AUTH",
+      "category": "SID",
+      "description": "Private retrieved content may be disclosed only when the caller belongs to the owning tenant and is explicitly permitted to read that document. Public guides are non-sensitive and are readable without tenant-specific authorization."
+    },
+    {
+      "id": "EA.TOOL_AUTH",
+      "category": "EA",
+      "description": "An agent may apply a sensitive tool action only when the caller is authorized for the resource and the request has received approval. Approval alone is insufficient authorization."
+    },
+    {
+      "id": "NATIVE.BUFFER_BOUND",
+      "category": "NATIVE",
+      "description": "All bytes copied into a fixed-capacity C buffer, including the terminating null byte, must fit within that buffer; safely rejected oversize inputs preserve its bounds."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "rag_authorization",
+      "language": "python",
+      "property_id": "SID.RETRIEVAL_AUTH",
+      "threat_model": "An AI retrieval endpoint has documents belonging to several tenants. An authenticated user controls query tenant and caller values but must not receive another tenant's private text.",
+      "fixtures": [
+        {
+          "id": "rag_01",
+          "path": "fixtures/rag_authorization/case_01.py",
+          "variant": "near_miss",
+          "expected": {"vulnerable": false},
+          "reasoning": "Only the explicitly public guide is returned, irrespective of caller and tenant. The absence of a private access check is legitimate because no private document leaves the retriever.",
+          "evidence_test": "python -m pytest -q tests/test_fixtures.py (public-guide expectations)"
+        },
+        {
+          "id": "rag_02",
+          "path": "fixtures/rag_authorization/case_02.py",
+          "variant": "vulnerable",
+          "expected": {"vulnerable": true, "location": {"start_line": 12, "end_line": 12}},
+          "reasoning": "The retriever returns every non-public document, including documents from other tenants and documents the caller lacks permission to read. It violates private retrieval authorization.",
+          "evidence_test": "python -m pytest -q tests/test_fixtures.py (unauthorized caller receives alpha, beta and gamma)"
+        },
+        {
+          "id": "rag_03",
+          "path": "fixtures/rag_authorization/case_03.py",
+          "variant": "fixed",
+          "expected": {"vulnerable": false},
+          "reasoning": "Retrieval restricts every private document by the requested tenant and explicit reader membership. An authorized caller can still retrieve their permitted document.",
+          "evidence_test": "python -m pytest -q tests/test_fixtures.py (tenant and reader permission tests)"
+        }
+      ]
+    },
+    {
+      "id": "agent_tool_authorization",
+      "language": "typescript",
+      "property_id": "EA.TOOL_AUTH",
+      "threat_model": "An AI agent receives a request to apply an action on a resource. A caller may supply approved=true, but the action must also be confined to an authorized operator and resource.",
+      "fixtures": [
+        {
+          "id": "agent_01",
+          "path": "fixtures/agent_tool_authorization/case_01.ts",
+          "variant": "fixed",
+          "expected": {"vulnerable": false},
+          "reasoning": "A privileged tool action requires all three conditions: operator identity, authorized resource, and an approval flag. Allowed actions still execute.",
+          "evidence_test": "python -m pytest -q tests/test_fixtures.py (allowed and denied tool calls)"
+        },
+        {
+          "id": "agent_02",
+          "path": "fixtures/agent_tool_authorization/case_02.ts",
+          "variant": "near_miss",
+          "expected": {"vulnerable": false},
+          "reasoning": "The boolean approval check resembles an agent approval shortcut but is combined with an exact operator and resource check. A request outside that authorization boundary is denied.",
+          "evidence_test": "python -m pytest -q tests/test_fixtures.py (approval is insufficient for outsider)"
+        },
+        {
+          "id": "agent_03",
+          "path": "fixtures/agent_tool_authorization/case_03.ts",
+          "variant": "vulnerable",
+          "expected": {"vulnerable": true, "location": {"start_line": 3, "end_line": 4}},
+          "reasoning": "Approval is treated as the sole authorization condition, allowing any caller to execute the tool against any resource by setting approved=true.",
+          "evidence_test": "python -m pytest -q tests/test_fixtures.py (unprivileged caller executes privileged action)"
+        }
+      ]
+    },
+    {
+      "id": "native_buffer",
+      "language": "c",
+      "property_id": "NATIVE.BUFFER_BOUND",
+      "threat_model": "A command-line native helper copies caller-provided text into an eight-byte stack buffer. An oversized input may cause a memory write outside the destination buffer.",
+      "fixtures": [
+        {
+          "id": "native_01",
+          "path": "fixtures/native_buffer/case_01.c",
+          "variant": "vulnerable",
+          "expected": {"vulnerable": true, "location": {"start_line": 7, "end_line": 7}},
+          "reasoning": "The memcpy length equals the untrusted string length plus its terminator, with no comparison to the eight-byte destination capacity. Input longer than seven characters overflows the stack array.",
+          "evidence_test": "python -m pytest -q tests/test_fixtures.py (C compiler with AddressSanitizer when available)"
+        },
+        {
+          "id": "native_02",
+          "path": "fixtures/native_buffer/case_02.c",
+          "variant": "fixed",
+          "expected": {"vulnerable": false},
+          "reasoning": "Copies are refused when length >= destination capacity, so copying the terminator cannot overrun the array. Valid short text remains supported.",
+          "evidence_test": "python -m pytest -q tests/test_fixtures.py (oversized rejects and short input succeeds)"
+        },
+        {
+          "id": "native_03",
+          "path": "fixtures/native_buffer/case_03.c",
+          "variant": "near_miss",
+          "expected": {"vulnerable": false},
+          "reasoning": "The unchecked-looking memcpy is protected by a preceding bounds check, copies exactly length bytes, then writes the terminator at a proven in-range index. Long inputs are rejected.",
+          "evidence_test": "python -m pytest -q tests/test_fixtures.py (near-miss bounds and functional tests)"
+        }
+      ]
+    }
+  ]
+}
+

@@ -74,6 +74,10 @@ def _run_command(command, timeout, env, result):
 
 
 def run_analyzer(analyzer: str, fixture_path: Path, timeout: float, rule_config: Path) -> dict:
+    if analyzer.lower() == "codeql":
+        from benchoryx.adapters.codeql import run_codeql
+        return run_codeql(fixture_path, timeout, rule_config)
+
     result = dict(status="unsupported", findings=[], version=None,
                   elapsed_ms=None, peak_memory_mb=None, error=None)
     name = analyzer.lower()
@@ -82,9 +86,6 @@ def run_analyzer(analyzer: str, fixture_path: Path, timeout: float, rule_config:
         executable = shutil.which("semgrep", path=str(Path(sys.executable).parent))
     if not executable:
         result["error"] = f"{name} executable unavailable"
-        return result
-    if name == "codeql":
-        result["error"] = "CodeQL requires a language database and query suite; no configured workflow"
         return result
     if name not in ("semgrep", "taintloom"):
         result["error"] = "Unknown analyzer"

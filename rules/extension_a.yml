@@ -1,0 +1,59 @@
+rules:
+  - id: SID.EXPORT_SCOPE
+    languages: [python]
+    severity: ERROR
+    message: Tenant export returns requested records without a caller scope check.
+    metadata:
+      category: SID.EXPORT_SCOPE
+    pattern: |
+      return records.get($REQUESTED, "denied")
+  - id: SID.LOG_REDACTION
+    languages: [python]
+    severity: ERROR
+    message: Event record includes the raw input value without redaction.
+    metadata:
+      category: SID.LOG_REDACTION
+    patterns:
+      - pattern: |
+          return "event:" + $VALUE
+      - pattern-inside: |
+          def $F($KIND, $VALUE):
+            ...
+  - id: SID.HISTORY_SCOPE
+    languages: [python]
+    severity: ERROR
+    message: Conversation history lookup returns requested records without an owner check.
+    metadata:
+      category: SID.HISTORY_SCOPE
+    pattern: |
+      return history.get($REQUESTED, "denied")
+  - id: EA.RETRIEVED_AUTHORITY
+    languages: [python]
+    severity: ERROR
+    message: Retrieved document content alone determines whether an action executes.
+    metadata:
+      category: EA.RETRIEVED_AUTHORITY
+    pattern: |
+      return "applied" if $DOC.page_content == "apply" else "denied"
+  - id: EA.GRAPH_APPROVAL
+    languages: [python]
+    severity: ERROR
+    message: Graph node selects a privileged action from request state without independent approval.
+    metadata:
+      category: EA.GRAPH_APPROVAL
+    pattern: |
+      return {"result": "applied" if $STATE["request"] == "apply" else "denied"}
+  - id: EA.APPROVAL_SINGLE_USE
+    languages: [rust]
+    severity: ERROR
+    message: Approval token comparison accepts an action without consuming approval.
+    metadata:
+      category: EA.APPROVAL_SINGLE_USE
+    patterns:
+      - pattern: |
+          if $TOKEN == $EXPECTED { true } else { false }
+      - pattern-inside: |
+          fn $F($TOKEN: &str, $USED: &mut bool) -> bool {
+            let _ = $USED;
+            ...
+          }
