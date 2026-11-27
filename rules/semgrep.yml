@@ -1,0 +1,33 @@
+rules:
+  - id: SID.RETRIEVAL_AUTH
+    languages: [python]
+    severity: ERROR
+    message: Private retrieval lacks caller and tenant authorization.
+    metadata:
+      category: SID.RETRIEVAL_AUTH
+    pattern: |
+      return [$D["text"] for $D in $DOCS if $D["tenant"] != "public"]
+  - id: EA.TOOL_AUTH
+    languages: [typescript]
+    severity: ERROR
+    message: Approval alone does not authorize the caller and resource.
+    metadata:
+      category: EA.TOOL_AUTH
+    pattern: |
+      if ($REQ.approved) {
+        return "applied:" + $REQ.resource;
+      }
+  - id: NATIVE.BUFFER_BOUND
+    languages: [c]
+    severity: ERROR
+    message: Copy length derived from input without a destination bound.
+    metadata:
+      category: NATIVE.BUFFER_BOUND
+    patterns:
+      - pattern: memcpy($DST, $SRC, $LEN + 1)
+      - pattern-inside: |
+          $TYPE $LEN = strlen($SRC);
+          ...
+      - pattern-not-inside: |
+          if ($LEN >= sizeof $DST) return $ERR;
+          ...

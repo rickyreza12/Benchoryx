@@ -1,0 +1,51 @@
+# Benchoryx
+
+Benchoryx is a reproducible benchmark for **static security analyzers evaluating artificial intelligence (AI) applications**. Its primary categories are **Sensitive Information Disclosure (SID)** and **Excessive Agency (EA)**, with native memory safety evaluated separately. The project uses a versioned manifest, manually reviewed security properties, controlled synthetic fixtures, and explicit analyzer failure states.
+
+The initial release is a verified foundation of **three scenarios and nine fixtures**. Each scenario has a vulnerable implementation, a functional security fix, and a legitimate near miss. The first fixtures cover Python retrieval authorization, TypeScript agent tool permissions, and C17 memory bounds. More languages, scenarios, and integration adapters can be added without changing the scoring contract.
+
+## Run locally
+
+Python 3.10 or newer is required to orchestrate the benchmark. Node.js 22 or newer is used to execute TypeScript fixtures in behavioral tests, and a C17 compiler is used for native tests. The analyzer itself is optional: if absent, results record `unsupported` rather than a negative security finding.
+
+```shell
+python -m pip install -e ".[test]"
+python -m benchoryx validate
+python -m pytest -q
+
+# Install Semgrep separately for real static-analysis results.
+python -m pip install semgrep==1.187.0
+python -m benchoryx run --analyzers semgrep
+```
+
+The default benchmark file is `specification/benchmark-v1.json`. The default local rules live in `rules/semgrep.yml`. The run generates a human-readable Markdown report and a machine-readable JavaScript Object Notation (JSON) report under `reports/runs/`, plus a structured SQLite database in `results/`. Runs do **not** execute fixture code. Behavioral tests run fixtures only inside local, synthetic test processes. Use the Docker or Linux sandbox configuration in `docs/reproducibility.md` when exercising intentionally unsafe native cases.
+
+If Semgrep, CodeQL, or TaintLoom is unavailable, the runner records that fact. A successful scan with zero relevant findings is a true negative only for a verified safe fixture; a missing analyzer is never treated as a true negative.
+
+## How results are interpreted
+
+Each fixture is evaluated once for its declared security property. A vulnerable fixture earns a true positive only when the analyzer reports the **matching category at the expected source span**. A missed category or source span is a false negative. A matching-category finding on a fixed or near-miss fixture is a false positive. Fixed and near-miss fixtures without that finding are true negatives. Failed, timed-out, and unsupported runs are excluded from classification metrics and remain visible in coverage. This fixture-level evaluation avoids mixing finding counts with case-level denominators.
+
+Report fields distinguish measured elapsed time in milliseconds from peak memory in mebibytes (MiB), meaning units of 1,048,576 bytes. A `null` memory field means the system did not measure it. It does not mean zero usage.
+
+## Repository map
+
+| Path | Purpose |
+| --- | --- |
+| `specification/` | Versioned scenarios, ground-truth reasoning, locations and evidence commands |
+| `fixtures/` | Isolated synthetic source inputs, without vulnerability-label filenames |
+| `benchoryx/spec.py` | Specification validation and input integrity checks |
+| `benchoryx/adapters/` | Semgrep, CodeQL and TaintLoom adapters, normalized common findings |
+| `benchoryx/evaluation.py` | Category and source-location matching; metrics and coverage |
+| `benchoryx/storage.py` | Structured, append-only SQLite experiment records |
+| `tests/` | Deterministic behavior and scoring tests |
+| `docs/` | Architecture, ground truth, reproducibility and analyzer limitations |
+
+## Optional integrations
+
+CodeQL is an optional source analysis tool; the adapter currently reports unsupported until a compatible database and query workflow is configured. TaintLoom is an optional standalone analyzer. SekatRAG is a retrieval security project and Scoperyn is a tool authorization project; neither is required to run Benchoryx. An integration must execute an actual configured analyzer before its observations can affect benchmark scores.
+
+The project uses only invented documents, users, tenants, resources and local processes. It does not connect to production agents, secrets, external user data, or targets.
+
+See [benchmark specification](docs/specification.md), [threat models](docs/threat_models.md), [ground-truth reasoning](docs/ground_truth.md), [reproducibility](docs/reproducibility.md), and [analyzer integration](docs/analyzers.md).
+

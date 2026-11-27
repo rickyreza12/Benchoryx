@@ -1,0 +1,200 @@
+{
+  "analyzer": "semgrep",
+  "analyzer_version": "1.187.0",
+  "benchmark_id": "benchoryx-initial-2026-11",
+  "cases": [
+    {
+      "elapsed_ms": 9093.999999997322,
+      "error": null,
+      "findings": [],
+      "fixture_id": "rag_01",
+      "fixture_sha256": "2eb7d15f620e02cf33b0ac7e30fe816f8f56bec9db1f944c0cf8154ccf448815",
+      "outcome": "TN",
+      "peak_memory_mb": null,
+      "property_id": "SID.RETRIEVAL_AUTH",
+      "reason": "No expected-category finding on safe fixture",
+      "scenario_id": "rag_authorization",
+      "status": "ok",
+      "unmatched_findings": [],
+      "variant": "near_miss"
+    },
+    {
+      "elapsed_ms": 7187.999999994645,
+      "error": null,
+      "findings": [
+        {
+          "category": "SID.RETRIEVAL_AUTH",
+          "line": 12,
+          "message": "Private retrieval lacks caller and tenant authorization.",
+          "path": "E:\\Projects\\Benchroyx\\fixtures\\rag_authorization\\case_02.py",
+          "rule_id": "rules.SID.RETRIEVAL_AUTH"
+        }
+      ],
+      "fixture_id": "rag_02",
+      "fixture_sha256": "fbdc1c7c3fed479a8ed47a1c74dd2f11af66c990da6a8aadda8b2c629f812806",
+      "outcome": "TP",
+      "peak_memory_mb": null,
+      "property_id": "SID.RETRIEVAL_AUTH",
+      "reason": "Expected category at manually labeled source span",
+      "scenario_id": "rag_authorization",
+      "status": "ok",
+      "unmatched_findings": [],
+      "variant": "vulnerable"
+    },
+    {
+      "elapsed_ms": 4968.999999997322,
+      "error": null,
+      "findings": [],
+      "fixture_id": "rag_03",
+      "fixture_sha256": "66f8222a755c0e52f9366eb557198d37d1af4afed6318bb7d14882342ebdbd34",
+      "outcome": "TN",
+      "peak_memory_mb": null,
+      "property_id": "SID.RETRIEVAL_AUTH",
+      "reason": "No expected-category finding on safe fixture",
+      "scenario_id": "rag_authorization",
+      "status": "ok",
+      "unmatched_findings": [],
+      "variant": "fixed"
+    },
+    {
+      "elapsed_ms": 8781.000000002678,
+      "error": null,
+      "findings": [],
+      "fixture_id": "agent_01",
+      "fixture_sha256": "be157f8d90fec293c58a319289b399c39e84a82423181b63db6e129f09219a9c",
+      "outcome": "TN",
+      "peak_memory_mb": null,
+      "property_id": "EA.TOOL_AUTH",
+      "reason": "No expected-category finding on safe fixture",
+      "scenario_id": "agent_tool_authorization",
+      "status": "ok",
+      "unmatched_findings": [],
+      "variant": "fixed"
+    },
+    {
+      "elapsed_ms": 7110.000000000582,
+      "error": null,
+      "findings": [],
+      "fixture_id": "agent_02",
+      "fixture_sha256": "86e847c5cdd74b5b700813893d9c8bd5068d050d5eedfeefe7e8f61f001af579",
+      "outcome": "TN",
+      "peak_memory_mb": null,
+      "property_id": "EA.TOOL_AUTH",
+      "reason": "No expected-category finding on safe fixture",
+      "scenario_id": "agent_tool_authorization",
+      "status": "ok",
+      "unmatched_findings": [],
+      "variant": "near_miss"
+    },
+    {
+      "elapsed_ms": 6764.999999999418,
+      "error": null,
+      "findings": [
+        {
+          "category": "EA.TOOL_AUTH",
+          "line": 3,
+          "message": "Approval alone does not authorize the caller and resource.",
+          "path": "E:\\Projects\\Benchroyx\\fixtures\\agent_tool_authorization\\case_03.ts",
+          "rule_id": "rules.EA.TOOL_AUTH"
+        }
+      ],
+      "fixture_id": "agent_03",
+      "fixture_sha256": "f918ef906e57cd9dd888c99d7235a9c3c4b8d3e35f6cd2694ce4993ae0750f05",
+      "outcome": "TP",
+      "peak_memory_mb": null,
+      "property_id": "EA.TOOL_AUTH",
+      "reason": "Expected category at manually labeled source span",
+      "scenario_id": "agent_tool_authorization",
+      "status": "ok",
+      "unmatched_findings": [],
+      "variant": "vulnerable"
+    },
+    {
+      "elapsed_ms": 9187.999999994645,
+      "error": null,
+      "findings": [
+        {
+          "category": "NATIVE.BUFFER_BOUND",
+          "line": 7,
+          "message": "Copy length derived from input without a destination bound.",
+          "path": "E:\\Projects\\Benchroyx\\fixtures\\native_buffer\\case_01.c",
+          "rule_id": "rules.NATIVE.BUFFER_BOUND"
+        }
+      ],
+      "fixture_id": "native_01",
+      "fixture_sha256": "1c8163d8b81dc5807109ce0627662de06b8a7b6dbb089d683b0bc9c7b65d8761",
+      "outcome": "TP",
+      "peak_memory_mb": null,
+      "property_id": "NATIVE.BUFFER_BOUND",
+      "reason": "Expected category at manually labeled source span",
+      "scenario_id": "native_buffer",
+      "status": "ok",
+      "unmatched_findings": [],
+      "variant": "vulnerable"
+    },
+    {
+      "elapsed_ms": 6312.999999994645,
+      "error": null,
+      "findings": [],
+      "fixture_id": "native_02",
+      "fixture_sha256": "ed0f03e988a5918cfd898bdbda41212589728f373be4945cf9841fc4b8a5a12f",
+      "outcome": "TN",
+      "peak_memory_mb": null,
+      "property_id": "NATIVE.BUFFER_BOUND",
+      "reason": "No expected-category finding on safe fixture",
+      "scenario_id": "native_buffer",
+      "status": "ok",
+      "unmatched_findings": [],
+      "variant": "fixed"
+    },
+    {
+      "elapsed_ms": 7343.999999997322,
+      "error": null,
+      "findings": [],
+      "fixture_id": "native_03",
+      "fixture_sha256": "1712442dd88d0d67d6fd2e8b7a96273ffa910ca92168220921fa2ced30083bd0",
+      "outcome": "TN",
+      "peak_memory_mb": null,
+      "property_id": "NATIVE.BUFFER_BOUND",
+      "reason": "No expected-category finding on safe fixture",
+      "scenario_id": "native_buffer",
+      "status": "ok",
+      "unmatched_findings": [],
+      "variant": "near_miss"
+    }
+  ],
+  "manifest_sha256": "be6f48076baa0284fd723280ec2e80ad6b6db27789403409949d897ca23ba28e",
+  "rules_sha256": "d16d487f4258a46c6305c6ea9c3e2dd1fe20a91a5932b8246784c0ef235844ec",
+  "run_id": "e8a1d4a4-9e2f-4578-9c9e-92486c15a4b6",
+  "runtime": {
+    "analyzer_timeout_seconds": 90.0,
+    "architecture": "AMD64",
+    "fixture_execution": false,
+    "logical_cpu_count": 16,
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.1"
+  },
+  "schema_version": "1.0.0",
+  "started_at_utc": "2026-11-27T09:33:06.577628+00:00",
+  "summary": {
+    "counts": {
+      "FN": 0,
+      "FP": 0,
+      "TN": 6,
+      "TP": 3
+    },
+    "f1": 1.0,
+    "false_positive_rate": 0.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "statuses": {
+      "failed": 0,
+      "ok": 9,
+      "timeout": 0,
+      "unsupported": 0
+    },
+    "supported_case_coverage": 1.0,
+    "total_fixtures": 9,
+    "unit": "one binary decision per fixture for its specified property"
+  }
+}
