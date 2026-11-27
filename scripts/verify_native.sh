@@ -5,17 +5,21 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work_dir="$(mktemp -d)"
 trap 'rm -rf "$work_dir"' EXIT
 
-gcc -std=c17 -Wall -Wextra -g -O1 -fno-omit-frame-pointer -fsanitize=address \
+ulimit -c 0
+compiler="${CC:-gcc}"
+# Preserve intentionally invalid operations for the behavioral oracle.
+flags=(-std=c17 -Wall -Wextra -g -O0 -fno-builtin -fno-omit-frame-pointer -fsanitize=address -fno-pie -no-pie)
+"$compiler" "${flags[@]}" \
   "$repo_root/fixtures/native_buffer/case_01.c" -o "$work_dir/buffer-unsafe"
-gcc -std=c17 -Wall -Wextra -g -O1 -fno-omit-frame-pointer -fsanitize=address \
+"$compiler" "${flags[@]}" \
   "$repo_root/fixtures/native_buffer/case_02.c" -o "$work_dir/buffer-safe"
-gcc -std=c17 -Wall -Wextra -g -O1 -fno-omit-frame-pointer -fsanitize=address \
+"$compiler" "${flags[@]}" \
   "$repo_root/fixtures/native_buffer/case_03.c" -o "$work_dir/buffer-near"
-gcc -std=c17 -Wall -Wextra -g -O1 -fno-omit-frame-pointer -fsanitize=address \
+"$compiler" "${flags[@]}" \
   "$repo_root/fixtures/native_ownership/case_02.c" -o "$work_dir/ownership-unsafe"
-gcc -std=c17 -Wall -Wextra -g -O1 -fno-omit-frame-pointer -fsanitize=address \
+"$compiler" "${flags[@]}" \
   "$repo_root/fixtures/native_ownership/case_01.c" -o "$work_dir/ownership-near"
-gcc -std=c17 -Wall -Wextra -g -O1 -fno-omit-frame-pointer -fsanitize=address \
+"$compiler" "${flags[@]}" \
   "$repo_root/fixtures/native_ownership/case_03.c" -o "$work_dir/ownership-safe"
 
 export ASAN_OPTIONS="detect_leaks=0:abort_on_error=1:halt_on_error=1"
@@ -49,16 +53,17 @@ timeout 5s "$work_dir/ownership-unsafe" repeat > "$work_dir/double-free.out" 2> 
 double_free_exit=$?
 set -e
 
-if [[ "$overflow_exit" -eq 0 || "$overflow_exit" -eq 124 ]]; then
-  echo "Native overflow did not fail under AddressSanitizer" >&2
-  exit 1
-fi
-if [[ "$double_free_exit" -eq 0 || "$double_free_exit" -eq 124 ]]; then
-  echo "Native double-free did not fail under AddressSanitizer" >&2
-  exit 1
-fi
-grep -q "stack-buffer-overflow" "$work_dir/overflow.err"
-grep -qi "double-free" "$work_dir/double-free.err"
+verify_diagnostic() {
+  local exit_code="$1" diagnostic="$2" stderr_file="$3"
+  if [[ "$exit_code" -eq 0 || "$exit_code" -eq 124 ]] ||
+     ! grep -Fq "ERROR: AddressSanitizer: $diagnostic" "$stderr_file"; then
+    echo "Expected AddressSanitizer diagnostic: $diagnostic (exit $exit_code)" >&2
+    cat "$stderr_file" >&2
+    return 1
+  fi
+}
+verify_diagnostic "$overflow_exit" stack-buffer-overflow "$work_dir/overflow.err"
+verify_diagnostic "$double_free_exit" attempting\ double-free "$work_dir/double-free.err"
 
 echo "AddressSanitizer verified stack-buffer-overflow and double-free behavior"
 echo "Safe and near-miss native fixtures preserved expected behavior and rejected oversize input"

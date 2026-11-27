@@ -53,6 +53,7 @@ CodeQL is an optional source analysis tool; the adapter currently reports unsupp
 The project uses only invented documents, users, tenants, resources and local processes. It does not connect to production agents, secrets, external user data, or targets.
 
 See [benchmark specification](docs/specification.md), [threat models](docs/threat_models.md), [ground-truth reasoning](docs/ground_truth.md), [reproducibility](docs/reproducibility.md), and [analyzer integration](docs/analyzers.md).
+Follow the [repository naming conventions](docs/naming-conventions.md) when adding source files, fixtures, rules, tests or reports.
 The [architecture document](docs/architecture.md) explains the pipeline and its data boundaries. Expanded fixture reasoning is in [extension A](docs/extension_a_ground_truth.md) and [extension B](docs/extension_b_ground_truth.md). Local rule limitations are in [extension A rule notes](docs/extension_a_rules.md) and [extension B rule notes](docs/extension_b_rules.md).
 
 CodeQL can analyze prebuilt local databases using the [optional CodeQL configuration](docs/codeql.md); a missing tool or database is explicitly unsupported. The [SekatRAG and Scoperyn integration probes](docs/integrations.md) check documented anonymous access rejection on loopback-only synthetic requests. Their observations are independent of the analyzer confusion matrix.
